@@ -8,13 +8,23 @@ function freq(a){const m={};a.forEach(x=>m[x]=(m[x]||0)+1);return Object.entries
   const gaps=counts.map((count,n)=>({number:pad(n,2),gap:lastSeen[n]<0?a.length:a.length-1-lastSeen[n],last:lastSeen[n]>=0?a[lastSeen[n]].date:"ไม่พบในช่วงนี้"})).sort((x,y)=>y.gap-x.gap||x.number.localeCompare(y.number)).slice(0,10);
   $("gapRows").innerHTML=gaps.map(x=>'<tr><td>'+x.number+'</td><td>'+x.gap+' งวด</td><td>'+x.last+'</td></tr>').join("");
 }
+function forecastLast2(a){
+  const counts=Array(100).fill(0),recent=Array(100).fill(0),last=Array(100).fill(-1);
+  a.forEach((d,i)=>{const n=Number(d.last2);counts[n]++;last[n]=i;if(i>=a.length-30)recent[n]++;});
+  const w=Number($("weight").value),recentWeight=.18*w,total=Math.max(1,a.length),recentTotal=Math.max(1,Math.min(30,a.length));
+  const ranked=counts.map((count,n)=>({number:pad(n,2),count,recent:recent[n],gap:last[n]<0?a.length:a.length-1-last[n],score:(1-recentWeight)*count/total+recentWeight*recent[n]/recentTotal,last:last[n]<0?"ไม่พบในช่วงนี้":dateText(a[last[n]].date)}))
+    .sort((x,y)=>y.score-x.score||y.count-x.count||x.number.localeCompare(y.number)).slice(0,10);
+  $("forecastRows").innerHTML=ranked.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+x.number+'</b></td><td>'+x.count+'</td><td>'+x.recent+'</td><td>'+(x.score*100).toFixed(3)+'</td><td>'+x.gap+' งวด ('+x.last+')</td></tr>').join("");
+  $("forecastNote").textContent="ฐานคำนวณ "+a.length+" งวด · น้ำหนักข้อมูลล่าสุด "+(recentWeight*100).toFixed(0)+"% · เรียงครบทุกหมายเลข 00–99";
+}
 function runBacktest(a){
   let tests=0,hits=0;
   for(let i=30;i<a.length;i++){
-    const train=a.slice(0,i),base={},recent={};
-    train.forEach(d=>base[d.last2]=(base[d.last2]||0)+1);
-    train.slice(-30).forEach(d=>recent[d.last2]=(recent[d.last2]||0)+1);
-    const total=train.length,top=Object.keys(base).map(n=>({n,score:.82*base[n]/total+.18*(recent[n]||0)/Math.min(30,total)})).sort((x,y)=>y.score-x.score||x.n.localeCompare(y.n)).slice(0,10).map(x=>x.n);
+    const train=a.slice(0,i),base=Array(100).fill(0),recent=Array(100).fill(0);
+    train.forEach(d=>base[Number(d.last2)]++);
+    train.slice(-30).forEach(d=>recent[Number(d.last2)]++);
+    const total=train.length,rw=.18;
+    const top=base.map((count,n)=>({n:pad(n,2),score:(1-rw)*count/total+rw*recent[n]/Math.min(30,total)})).sort((x,y)=>y.score-x.score||y.n.localeCompare(x.n)).slice(0,10).map(x=>x.n);
     if(top.includes(a[i].last2))hits++;
     tests++;
   }
@@ -49,6 +59,6 @@ function render(){
   $("health").textContent=draws.length+" งวด · ตรวจรูปแบบเบื้องต้นผ่าน";
   const sourceStatus=document.querySelector(".source div:nth-child(3) small");
   if(sourceStatus)sourceStatus.textContent=(window.meta?.skippedIncompleteRecords||0)+" งวดไม่มีข้อมูลครบทุกหมวด ถูกข้ามโดยไม่ประมาณค่า";
-  renderHotCold(a);\n  runBacktest(a);
+  renderHotCold(a);\n  forecastLast2(a);\n  runBacktest(a);
 }
 async function load(){try{let r=await fetch("data/draws.json?v="+Date.now());if(!r.ok)throw Error("HTTP "+r.status);let j=await r.json();window.meta=j.meta||{};draws=(j.draws||[]).filter(valid);$("status").textContent="ข้อมูลพร้อมใช้งาน";render()}catch(e){$("status").textContent="โหลด JSON ไม่สำเร็จ";console.error(e)}}document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");kind=b.dataset.kind;render()});$("period").onchange=render;$("weight").onchange=render;$("reload").onclick=load;load();
