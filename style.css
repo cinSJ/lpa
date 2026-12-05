@@ -2,3 +2,12 @@
 .odds{margin-top:12px}.backtest{padding:17px}.backtest p{margin:0;color:var(--muted);font-size:12px;line-height:1.7}.btgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0}.btgrid div{padding:12px;background:#101b2a;border:1px solid var(--line);border-radius:8px}.btgrid small{display:block;color:var(--muted);font-size:10px}.btgrid b{display:block;font:700 20px Inter,system-ui;margin-top:7px}.backtest>small{color:var(--muted);font-size:10px}@media(max-width:700px){.btgrid{grid-template-columns:repeat(2,1fr)}}
 
 .gap-table{max-height:320px;overflow:auto}.source .data-note{line-height:1.6}.chart{min-height:220px}
+
+.notice{font-size:9px;line-height:1.35;padding:5px 9px;opacity:.72}.notice b{display:none}
+.first-prize-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.first-prize-stats .panel{min-width:0}
+.first-prize-stats .panel h3{margin-bottom:4px}
+.first-prize-stats table{font-size:11px}
+.first-prize-stats th,.first-prize-stats td{padding:7px 5px}
+.first-prize-method{display:block;color:var(--muted);font-size:9px;line-height:1.5;margin-top:9px}
+@media(max-width:800px){.first-prize-stats{grid-template-columns:1fr}}
