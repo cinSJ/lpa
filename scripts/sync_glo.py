@@ -48,17 +48,21 @@ def normalize(row):
         raise ValueError(f"Missing prize data for {date}")
     def values(key, count, digits):
         v = data.get(key)
+        # Older archive records may predate a prize category. These draws are
+        # excluded from this analysis dataset rather than treated as zeroes.
         if not isinstance(v, list) or len(v) != count:
-            raise ValueError(f"{date}: {key} expected {count} values, got {v!r}")
+            return None
         out = [str(x).strip() for x in v]
         if any(not re.fullmatch(rf"\d{{{digits}}}", x) for x in out):
             raise ValueError(f"{date}: malformed {key}: {out!r}")
         return out
-    first = values("first", 1, 6)[0]
+    first = values("first", 1, 6)
     front3 = values("last3f", 2, 3)
     back3 = values("last3b", 2, 3)
-    last2 = values("last2", 1, 2)[0]
-    return {"date": date, "first": first, "front3": front3, "back3": back3, "last2": last2}
+    last2 = values("last2", 1, 2)
+    if any(x is None for x in (first, front3, back3, last2)):
+        return None
+    return {"date": date, "first": first[0], "front3": front3, "back3": back3, "last2": last2}
 
 def main():
     first_page = fetch_page(1)
@@ -68,12 +72,18 @@ def main():
     if total < 1 or pages < 1:
         raise RuntimeError("GLO archive returned no records; refusing to overwrite data")
     rows = []
+    skipped = 0
     for page in range(1, pages + 1):
         payload = first_page if page == 1 else fetch_page(page)
         batch = payload.get("lottery")
         if not isinstance(batch, list) or not batch:
             raise RuntimeError(f"GLO archive page {page}/{pages} is empty or malformed")
-        rows.extend(normalize(x) for x in batch)
+        for entry in batch:
+            record = normalize(entry)
+            if record is None:
+                skipped += 1
+            else:
+                rows.append(record)
         if page < pages:
             time.sleep(0.2)
     rows.sort(key=lambda x: x["date"])
@@ -90,6 +100,7 @@ def main():
             "updatedAt": datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
             "recordCount": len(rows),
             "sourceReportedTotal": total,
+            "skippedIncompleteRecords": skipped,
             "note": "Imported from the GLO official archive API. Number strings preserve leading zeroes. Historical frequency is descriptive, not predictive."
         },
         "draws": rows
@@ -97,7 +108,7 @@ def main():
     tmp = OUT.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     tmp.replace(OUT)
-    print(f"Imported {len(rows)} official GLO draws (API reported total={total}, pages={pages}).")
+    print(f"Imported {len(rows)} complete official GLO draws (API reported total={total}, pages={pages}; skipped incomplete={skipped}).")
     print(f"Oldest: {rows[0]['date']} | Newest: {rows[-1]['date']}")
 
 if __name__ == "__main__":
