@@ -17,6 +17,22 @@ function forecastLast2(a){
   $("forecastRows").innerHTML=ranked.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+x.number+'</b></td><td>'+x.count+'</td><td>'+x.recent+'</td><td>'+(x.score*100).toFixed(3)+'</td><td>'+x.gap+' งวด ('+x.last+')</td></tr>').join("");
   $("forecastNote").textContent="ฐานคำนวณ "+a.length+" งวด · น้ำหนักข้อมูลล่าสุด "+(recentWeight*100).toFixed(0)+"% · เรียงครบทุกหมายเลข 00–99";
 }
+function renderFirstPrizeStats(a){
+  const configs=[
+    {id:"firstLast2Rows",extract:d=>d.first.slice(-2)},
+    {id:"firstLast3Rows",extract:d=>d.first.slice(-3)},
+    {id:"firstFront2Rows",extract:d=>d.first.slice(0,2)},
+    {id:"firstFront3Rows",extract:d=>d.first.slice(0,3)}
+  ];
+  const w=Number($("weight").value),rw=.18*w;
+  configs.forEach(cfg=>{
+    const all={},recent={};
+    a.forEach((d,i)=>{const n=cfg.extract(d);all[n]=(all[n]||0)+1;if(i>=a.length-30)recent[n]=(recent[n]||0)+1;});
+    const ranked=Object.keys(all).map(number=>({number,count:all[number],recent:recent[number]||0,score:(1-rw)*all[number]/Math.max(1,a.length)+rw*(recent[number]||0)/Math.max(1,Math.min(30,a.length))}))
+      .sort((x,y)=>y.score-x.score||y.count-x.count||x.number.localeCompare(y.number)).slice(0,10);
+    $(cfg.id).innerHTML=ranked.length?ranked.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+x.number+'</b></td><td>'+x.count+'</td><td>'+x.recent+'</td><td>'+(x.score*100).toFixed(3)+'</td></tr>').join(""):'<tr><td colspan="5">ไม่มีข้อมูล</td></tr>';
+  });
+}
 function runBacktest(a){
   let tests=0,hits=0;
   for(let i=30;i<a.length;i++){
@@ -61,6 +77,7 @@ function render(){
   if(sourceStatus)sourceStatus.textContent=(window.meta?.skippedIncompleteRecords||0)+" งวดไม่มีข้อมูลครบทุกหมวด ถูกข้ามโดยไม่ประมาณค่า";
   renderHotCold(a);
   forecastLast2(a);
+  renderFirstPrizeStats(a);
   runBacktest(a);
 }
 async function load(){try{let r=await fetch("data/draws.json?v="+Date.now());if(!r.ok)throw Error("HTTP "+r.status);let j=await r.json();window.meta=j.meta||{};draws=(j.draws||[]).filter(valid);$("status").textContent="ข้อมูลพร้อมใช้งาน";render()}catch(e){$("status").textContent="โหลด JSON ไม่สำเร็จ";console.error(e)}}document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");kind=b.dataset.kind;render()});$("period").onchange=render;$("weight").onchange=render;$("reload").onclick=load;load();
