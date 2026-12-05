@@ -1,5 +1,10 @@
 name: Sync official GLO lottery data
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/sync_glo.py"
+      - ".github/workflows/sync-glo.yml"
   schedule:
     - cron: "30 12 * * *"
   workflow_dispatch:
