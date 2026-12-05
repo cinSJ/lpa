@@ -42,7 +42,7 @@ def fetch_page(page):
 def normalize(row):
     draw_date = row.get("date")
     data = row.get("data")
-    if not isinstance(draw_date, str) or not re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", draw_date):
+    if not isinstance(draw_date, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", draw_date):
         raise ValueError(f"Invalid GLO draw date: {draw_date!r}")
     if not isinstance(data, dict):
         raise ValueError(f"Missing prize data for {draw_date}")
@@ -52,7 +52,7 @@ def normalize(row):
         if not isinstance(raw, list) or len(raw) not in allowed_counts:
             return None
         out = [str(x).strip() for x in raw]
-        if any(not re.fullmatch(rf"\\d{{{digits}}}", x) for x in out):
+        if any(not re.fullmatch(rf"[0-9]{{{digits}}}", x) for x in out):
             raise ValueError(f"{draw_date}: malformed {key}: {out!r}")
         return out
 
