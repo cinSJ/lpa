@@ -59,6 +59,8 @@ function render(){
   $("health").textContent=draws.length+" งวด · ตรวจรูปแบบเบื้องต้นผ่าน";
   const sourceStatus=document.querySelector(".source div:nth-child(3) small");
   if(sourceStatus)sourceStatus.textContent=(window.meta?.skippedIncompleteRecords||0)+" งวดไม่มีข้อมูลครบทุกหมวด ถูกข้ามโดยไม่ประมาณค่า";
-  renderHotCold(a);\n  forecastLast2(a);\n  runBacktest(a);
+  renderHotCold(a);
+  forecastLast2(a);
+  runBacktest(a);
 }
 async function load(){try{let r=await fetch("data/draws.json?v="+Date.now());if(!r.ok)throw Error("HTTP "+r.status);let j=await r.json();window.meta=j.meta||{};draws=(j.draws||[]).filter(valid);$("status").textContent="ข้อมูลพร้อมใช้งาน";render()}catch(e){$("status").textContent="โหลด JSON ไม่สำเร็จ";console.error(e)}}document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.remove("active"));b.classList.add("active");kind=b.dataset.kind;render()});$("period").onchange=render;$("weight").onchange=render;$("reload").onclick=load;load();
