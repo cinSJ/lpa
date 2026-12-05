@@ -1,38 +1,52 @@
-name: Validate lottery data and deploy LPA
+name: Sync, validate and deploy LPA
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "30 12 * * *"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  validate:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate official-result JSON structure
+      - name: Fetch official GLO archive and update JSON
+        run: python scripts/sync_glo.py
+      - name: Validate imported data
         run: python scripts/validate_data.py
-  deploy:
-    needs: validate
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
+      - name: Commit updated JSON when changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/draws.json
+          if git diff --cached --quiet; then
+            echo "No new GLO data; nothing to commit."
+          else
+            git commit -m "data: sync official GLO lottery results"
+            git push
+          fi
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
