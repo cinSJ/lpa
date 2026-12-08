@@ -2,7 +2,7 @@
   "meta": {
     "source": "Government Lottery Office (GLO) official website API",
     "sourceUrl": "https://www.glo.or.th/api/lottery/getLotteryResultByPage",
-    "updatedAt": "2026-12-06T20:46:02+00:00",
+    "updatedAt": "2026-12-08T02:23:45+00:00",
     "recordCount": 400,
     "sourceReportedTotal": 400,
     "skippedIncompleteRecords": 0,
