@@ -2,9 +2,9 @@
   "meta": {
     "source": "Government Lottery Office (GLO) official website API",
     "sourceUrl": "https://www.glo.or.th/api/lottery/getLotteryResultByPage",
-    "updatedAt": "2026-12-16T21:17:48+00:00",
-    "recordCount": 400,
-    "sourceReportedTotal": 400,
+    "updatedAt": "2026-12-17T17:59:31+00:00",
+    "recordCount": 401,
+    "sourceReportedTotal": 401,
     "skippedIncompleteRecords": 0,
     "note": "Imported from the GLO official archive API. Number strings preserve leading zeroes. Historical frequency is descriptive, not predictive."
   },
@@ -5076,6 +5076,19 @@
         "417"
       ],
       "last2": "83"
+    },
+    {
+      "date": "2026-12-17",
+      "first": "605203",
+      "front3": [
+        "766",
+        "062"
+      ],
+      "back3": [
+        "747",
+        "703"
+      ],
+      "last2": "01"
     }
   ]
 }
